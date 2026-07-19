@@ -27,6 +27,7 @@ export default function ComparisonPage() {
   const profile = useStore((s) => s.profile);
   const workouts = useStore((s) => s.workouts);
   const allExercises = useStore((s) => s.allExercises)();
+  const accent = useStore((s) => s.accentColor);
   const [profileId, setProfileId] = useState(
     () =>
       REFERENCE_PROFILES.find(
@@ -250,7 +251,7 @@ export default function ComparisonPage() {
             <PolarGrid stroke="#334155" />
             <PolarAngleAxis dataKey="region" tick={{ fill: '#94a3b8', fontSize: 11 }} />
             <PolarRadiusAxis tick={{ fill: '#64748b', fontSize: 9 }} />
-            <Radar name="Du" dataKey="eigen" stroke="#38bdf8" fill="#38bdf8" fillOpacity={0.35} />
+            <Radar name="Du" dataKey="eigen" stroke={accent} fill={accent} fillOpacity={0.35} />
             <Radar
               name="Gleichverteilung" dataKey="ausgewogen" stroke="#94a3b8"
               fill="#94a3b8" fillOpacity={0.1}

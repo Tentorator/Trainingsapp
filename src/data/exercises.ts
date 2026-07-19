@@ -64,6 +64,13 @@ export const STANDARD_EXERCISES: Exercise[] = [
     ],
   },
   {
+    id: 'chest-press-machine', name: 'Brustpresse (Maschine)', category: 'push', equipment: 'maschine',
+    muscles: [
+      { muscle: 'chest_mid', weight: 0.45 }, { muscle: 'chest_lower', weight: 0.1 },
+      { muscle: 'triceps', weight: 0.25 }, { muscle: 'shoulder_front', weight: 0.2 },
+    ],
+  },
+  {
     id: 'pushup', name: 'Liegestütze', category: 'push', equipment: 'koerpergewicht',
     muscles: [
       { muscle: 'chest_mid', weight: 0.35 }, { muscle: 'chest_lower', weight: 0.1 },

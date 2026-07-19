@@ -1,5 +1,7 @@
+import { useEffect } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
+import { useStore } from './lib/store';
 import DashboardPage from './pages/DashboardPage';
 import LogWorkoutPage from './pages/LogWorkoutPage';
 import HistoryPage from './pages/HistoryPage';
@@ -8,6 +10,12 @@ import ComparisonPage from './pages/ComparisonPage';
 import ProfilePage from './pages/ProfilePage';
 
 export default function App() {
+  const accentColor = useStore((s) => s.accentColor);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--color-accent', accentColor);
+  }, [accentColor]);
+
   return (
     <Routes>
       <Route element={<Layout />}>

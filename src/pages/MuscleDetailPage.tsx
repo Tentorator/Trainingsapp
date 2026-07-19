@@ -11,16 +11,16 @@ import {
 } from '../data/referenceData';
 import SourceInfo from '../components/SourceInfo';
 import {
-  computeAllMetrics, exercisesForMuscle, lastNDays, weeklySeries,
+  allTime, computeAllMetrics, exercisesForMuscle, lastNDays, weeklySeries,
 } from '../lib/metrics/metrics';
 import { useStore } from '../lib/store';
 import type { MuscleGroupId } from '../types';
 
-const PERIODS = [
-  { days: 30, label: '30 Tage' },
-  { days: 90, label: '90 Tage' },
-  { days: 180, label: '180 Tage' },
+const PERIODS: { days: number | 'all'; label: string }[] = [
+  { days: 30, label: '30 T.' },
+  { days: 90, label: '90 T.' },
   { days: 365, label: '1 Jahr' },
+  { days: 'all', label: 'Gesamt' },
 ];
 
 const chartTooltip = {
@@ -36,10 +36,14 @@ export default function MuscleDetailPage() {
   const muscle = muscleId as MuscleGroupId;
   const workouts = useStore((s) => s.workouts);
   const allExercises = useStore((s) => s.allExercises)();
-  const [days, setDays] = useState(30);
+  const accent = useStore((s) => s.accentColor);
+  const [days, setDays] = useState<number | 'all'>(30);
 
   const valid = muscle && MUSCLE_GROUP_MAP[muscle];
-  const period = useMemo(() => lastNDays(days), [days]);
+  const period = useMemo(
+    () => (days === 'all' ? allTime(workouts) : lastNDays(days)),
+    [days, workouts],
+  );
 
   const all = useMemo(
     () => computeAllMetrics(workouts, allExercises, period),
@@ -66,7 +70,10 @@ export default function MuscleDetailPage() {
   const m = all.get(muscle)!;
   const totalVolume = [...all.values()].reduce((s, x) => s + x.volume, 0);
   const share = totalVolume > 0 ? (m.volume / totalVolume) * 100 : 0;
-  const weeks = Math.max(1, days / 7);
+  const weeks = Math.max(
+    1,
+    (period.to.getTime() - period.from.getTime()) / (7 * 86_400_000),
+  );
   const setsPerWeek = m.sets / weeks;
 
   const standard = STRENGTH_STANDARDS.find((s) => s.muscle === muscle);
@@ -130,7 +137,7 @@ export default function MuscleDetailPage() {
             <XAxis dataKey="label" tick={{ fill: '#94a3b8', fontSize: 10 }} />
             <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} />
             <Tooltip {...chartTooltip} />
-            <Bar dataKey="volume" name="Volumen" fill="#38bdf8" radius={[3, 3, 0, 0]} />
+            <Bar dataKey="volume" name="Volumen" fill={accent} radius={[3, 3, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </ChartCard>
@@ -168,7 +175,7 @@ export default function MuscleDetailPage() {
               <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} domain={['auto', 'auto']} />
               <Tooltip {...chartTooltip} />
               <Line
-                type="monotone" dataKey="e1rm" name="1RM" stroke="#38bdf8"
+                type="monotone" dataKey="e1rm" name="1RM" stroke={accent}
                 strokeWidth={2} dot={{ r: 3 }} connectNulls
               />
             </LineChart>

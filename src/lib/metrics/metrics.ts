@@ -17,6 +17,18 @@ export interface Period {
   to: Date;
 }
 
+/** Zeitraum vom frühesten Workout bis jetzt („Gesamt"). Ohne Workouts: letzte 30 Tage. */
+export function allTime(workouts: Workout[], now: Date = new Date()): Period {
+  let earliest: string | null = null;
+  for (const w of workouts) {
+    if (earliest === null || w.date < earliest) earliest = w.date;
+  }
+  if (!earliest) return lastNDays(30, now);
+  const from = new Date(earliest);
+  from.setHours(0, 0, 0, 0);
+  return { from, to: new Date(now) };
+}
+
 export function lastNDays(days: number, now: Date = new Date()): Period {
   const to = new Date(now);
   const from = new Date(now);

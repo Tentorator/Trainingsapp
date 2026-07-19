@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import BodyModel from '../components/BodyModel';
 import { MUSCLE_GROUPS, muscleName } from '../data/muscleGroups';
 import {
+  allTime,
   colorForLevel,
   computeAllMetrics,
   DEFICIT_COLORS,
@@ -21,11 +22,12 @@ const METRIC_ORDER: MetricId[] = [
   'maxWeight', 'e1rm', 'intensity', 'recency', 'progress',
 ];
 
-const PERIODS = [
+const PERIODS: { days: number | 'all'; label: string }[] = [
   { days: 7, label: '7 Tage' },
   { days: 30, label: '30 Tage' },
   { days: 90, label: '90 Tage' },
   { days: 365, label: '1 Jahr' },
+  { days: 'all', label: 'Gesamt' },
 ];
 
 export default function DashboardPage() {
@@ -33,10 +35,13 @@ export default function DashboardPage() {
   const workouts = useStore((s) => s.workouts);
   const allExercises = useStore((s) => s.allExercises)();
   const [metric, setMetric] = useState<MetricId>('deficit');
-  const [days, setDays] = useState(30);
+  const [days, setDays] = useState<number | 'all'>(30);
   const [view, setView] = useState<'front' | 'back'>('front');
 
-  const period = useMemo(() => lastNDays(days), [days]);
+  const period = useMemo(
+    () => (days === 'all' ? allTime(workouts) : lastNDays(days)),
+    [days, workouts],
+  );
   const metrics = useMemo(
     () => computeAllMetrics(workouts, allExercises, period),
     [workouts, allExercises, period],
@@ -141,7 +146,7 @@ export default function DashboardPage() {
       {hasData && (
         <div className="rounded-xl bg-card p-4">
           <h2 className="mb-2 text-sm font-semibold text-slate-300">
-            Größte Defizite ({days} Tage)
+            Größte Defizite ({days === 'all' ? 'Gesamt' : `${days} Tage`})
           </h2>
           <ul className="space-y-2">
             {worst.map((m) => (

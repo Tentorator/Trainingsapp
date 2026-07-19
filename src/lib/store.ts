@@ -8,10 +8,14 @@ export function newId(): string {
   return crypto.randomUUID();
 }
 
+export const DEFAULT_ACCENT = '#38bdf8';
+
 interface AppState {
   workouts: Workout[];
   customExercises: Exercise[];
   profile: UserProfile;
+  /** Akzentfarbe der App (lokal pro Gerät) */
+  accentColor: string;
   /** Supabase-User-ID, wenn eingeloggt */
   userId: string | null;
   syncState: 'idle' | 'syncing' | 'error';
@@ -21,6 +25,7 @@ interface AppState {
   deleteWorkout: (id: string) => void;
   addCustomExercise: (e: Exercise) => void;
   setProfile: (p: UserProfile) => void;
+  setAccentColor: (c: string) => void;
   setUserId: (id: string | null) => void;
 
   /** Alle Übungen (Standard + eigene) */
@@ -33,6 +38,7 @@ export const useStore = create<AppState>()(
       workouts: [],
       customExercises: [],
       profile: {},
+      accentColor: DEFAULT_ACCENT,
       userId: null,
       syncState: 'idle',
 
@@ -58,6 +64,7 @@ export const useStore = create<AppState>()(
         set({ profile: p });
         void pushProfile(p);
       },
+      setAccentColor: (c) => set({ accentColor: c }),
       setUserId: (id) => set({ userId: id }),
 
       allExercises: () => [...STANDARD_EXERCISES, ...get().customExercises],
@@ -68,6 +75,7 @@ export const useStore = create<AppState>()(
         workouts: s.workouts,
         customExercises: s.customExercises,
         profile: s.profile,
+        accentColor: s.accentColor,
       }),
     },
   ),

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { parseGainsCsv } from '../lib/importCsv';
 import { fullSync, useStore } from '../lib/store';
 import { supabase, supabaseConfigured } from '../lib/supabase';
 import type { Sex, TrainingGoal, TrainingLevel, UserProfile } from '../types';
@@ -21,6 +22,8 @@ export default function ProfilePage() {
   const [draft, setDraft] = useState<UserProfile>(profile);
   const [saved, setSaved] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const csvRef = useRef<HTMLInputElement>(null);
+  const [csvReport, setCsvReport] = useState<string | null>(null);
 
   function patch(p: Partial<UserProfile>) {
     setDraft((d) => ({ ...d, ...p }));
@@ -62,6 +65,54 @@ export default function ProfilePage() {
         alert(`Import erfolgreich: ${data.workouts.length} Trainings übernommen.`);
       } catch {
         alert('Import fehlgeschlagen – die Datei ist kein gültiger Trainingsapp-Export.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function importCsv(file: File) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const state = useStore.getState();
+        const result = parseGainsCsv(String(reader.result), state.allExercises());
+        if (result.workouts.length === 0) {
+          setCsvReport('Keine importierbaren Trainings in der Datei gefunden.');
+          return;
+        }
+        for (const e of result.newExercises) {
+          if (!state.customExercises.some((x) => x.id === e.id)) {
+            state.addCustomExercise(e);
+          }
+        }
+        let added = 0;
+        let updated = 0;
+        for (const w of result.workouts) {
+          if (useStore.getState().workouts.some((x) => x.id === w.id)) {
+            state.updateWorkout(w);
+            updated++;
+          } else {
+            state.addWorkout(w);
+            added++;
+          }
+        }
+        let report =
+          `Import erfolgreich: ${added} Trainings neu, ${updated} aktualisiert, ` +
+          `${result.totalSets} Sätze übernommen.`;
+        if (result.newExercises.length > 0) {
+          report += ` ${result.newExercises.length} neue Übung(en) angelegt.`;
+        }
+        if (result.unassignedNames.length > 0) {
+          report +=
+            ` ⚠ Ohne Muskel-Zuordnung (fließen nicht in das Körpermodell ein): ` +
+            result.unassignedNames.join(', ');
+        }
+        if (result.skippedRows > 0) {
+          report += ` ${result.skippedRows} Zeile(n) übersprungen (z. B. Zeit- statt Wiederholungs-Sätze).`;
+        }
+        setCsvReport(report);
+      } catch (e) {
+        setCsvReport(`Import fehlgeschlagen: ${e instanceof Error ? e.message : 'unbekannter Fehler'}`);
       }
     };
     reader.readAsText(file);
@@ -163,6 +214,8 @@ export default function ProfilePage() {
         </button>
       </div>
 
+      <AppearanceSection />
+
       <SyncSection />
 
       <div className="rounded-xl bg-card p-4">
@@ -190,6 +243,23 @@ export default function ProfilePage() {
             }}
           />
         </div>
+        <button
+          onClick={() => csvRef.current?.click()}
+          className="mt-2 w-full rounded-lg bg-card-2 py-2 text-sm"
+        >
+          CSV aus alter Trainings-App importieren
+        </button>
+        <input
+          ref={csvRef} type="file" accept=".csv,text/csv" className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) importCsv(f);
+            e.target.value = '';
+          }}
+        />
+        {csvReport && (
+          <p className="mt-2 rounded-lg bg-card-2/60 p-2 text-xs text-slate-300">{csvReport}</p>
+        )}
       </div>
 
       <div className="rounded-xl bg-card p-4 text-xs text-slate-400">
@@ -211,6 +281,47 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
       <span className="mb-1 block text-xs text-slate-400">{label}</span>
       {children}
     </label>
+  );
+}
+
+// ── Darstellung: Akzentfarbe ────────────────────────────────────────
+
+const ACCENT_COLORS: { name: string; value: string }[] = [
+  { name: 'Himmelblau', value: '#38bdf8' },
+  { name: 'Grün', value: '#34d399' },
+  { name: 'Violett', value: '#a78bfa' },
+  { name: 'Orange', value: '#fb923c' },
+  { name: 'Pink', value: '#f472b6' },
+  { name: 'Türkis', value: '#2dd4bf' },
+];
+
+function AppearanceSection() {
+  const accentColor = useStore((s) => s.accentColor);
+  const setAccentColor = useStore((s) => s.setAccentColor);
+
+  return (
+    <div className="rounded-xl bg-card p-4">
+      <h2 className="mb-2 text-sm font-semibold text-slate-300">Darstellung</h2>
+      <p className="mb-3 text-xs text-slate-400">
+        Akzentfarbe der App (Buttons, Tabs, Diagramme):
+      </p>
+      <div className="flex flex-wrap gap-3">
+        {ACCENT_COLORS.map((c) => (
+          <button
+            key={c.value}
+            onClick={() => setAccentColor(c.value)}
+            aria-label={c.name}
+            title={c.name}
+            className={`h-10 w-10 rounded-full transition-transform ${
+              accentColor === c.value
+                ? 'scale-110 ring-2 ring-white ring-offset-2 ring-offset-card'
+                : 'opacity-80'
+            }`}
+            style={{ background: c.value }}
+          />
+        ))}
+      </div>
+    </div>
   );
 }
 
